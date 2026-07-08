@@ -1,0 +1,151 @@
+{
+  "name": "EV Charging Optimization Agent",
+  "version": "1.0.0",
+  "description": "An intelligent conversational agent that analyzes EV charging station usage data and provides smart optimization recommendations using IBM Langflow and IBM watsonx.ai (ibm/granite-3-8b-instruct).",
+  "author": "[Your Name]",
+  "domain": "Energy / Smart Transportation / AI",
+  "tech_stack": {
+    "platform": "IBM Langflow",
+    "llm": "ibm/granite-3-8b-instruct",
+    "llm_provider": "IBM watsonx.ai",
+    "language": "Python 3.14",
+    "libraries": ["pandas", "numpy", "python-dotenv"]
+  },
+  "agent": {
+    "type": "Tool-Calling Agent",
+    "interface": "Chat (Langflow Playground)",
+    "max_iterations": 5,
+    "temperature": 0.3,
+    "max_new_tokens": 1024,
+    "top_p": 0.9,
+    "system_prompt_file": "langflow/system_prompt.txt"
+  },
+  "tools": [
+    {
+      "name": "analyze_charging_patterns",
+      "file": "tools/analyze_charging_patterns.py",
+      "description": "Analyzes historical EV charging data to surface peak hours, station utilization rate, average session stats, and busiest day of week.",
+      "parameters": {
+        "station_id": {
+          "type": "string",
+          "default": "ALL",
+          "description": "Station ID (STN-01 through STN-05) or ALL for network-wide analysis."
+        }
+      }
+    },
+    {
+      "name": "recommend_optimal_schedule",
+      "file": "tools/recommend_optimal_schedule.py",
+      "description": "Recommends top-3 optimal charging time windows by scoring each hour on demand congestion and tariff cost using a composite 50/50 weighting.",
+      "parameters": {
+        "station_id": {
+          "type": "string",
+          "default": "ALL",
+          "description": "Station ID or ALL."
+        },
+        "day_type": {
+          "type": "string",
+          "default": "weekday",
+          "enum": ["weekday", "weekend"],
+          "description": "Filter to weekday (Mon-Fri) or weekend (Sat-Sun) patterns."
+        }
+      }
+    },
+    {
+      "name": "predict_energy_demand",
+      "file": "tools/predict_energy_demand.py",
+      "description": "Produces a 24-hour energy demand forecast for a given station and date using day-of-week historical baseline averages. Returns per-hour predicted kWh with confidence levels.",
+      "parameters": {
+        "station_id": {
+          "type": "string",
+          "default": "ALL",
+          "description": "Station ID or ALL for network aggregate."
+        },
+        "target_date": {
+          "type": "string",
+          "format": "YYYY-MM-DD",
+          "description": "The date to forecast. Uses today if not provided."
+        }
+      }
+    },
+    {
+      "name": "get_cost_optimization_insights",
+      "file": "tools/cost_optimization_insights.py",
+      "description": "Identifies the cheapest charging windows for today, computes savings vs peak-hour rates, recommends the best station per window, and calculates max kWh for a given budget.",
+      "parameters": {
+        "budget_usd": {
+          "type": "number",
+          "default": 5.0,
+          "description": "User's charging budget in USD."
+        }
+      }
+    }
+  ],
+  "data": {
+    "dataset_file": "data/ev_charging_data.csv",
+    "generator_script": "data/generate_data.py",
+    "date_range": "2024-01-01 to 2024-06-30",
+    "stations": ["STN-01", "STN-02", "STN-03", "STN-04", "STN-05"],
+    "total_sessions": 6016,
+    "total_energy_kwh": 242590.4,
+    "tariff_periods": {
+      "peak":           { "hours": "07:00-09:00 and 17:00-20:00", "rate_usd_per_kwh": 0.25 },
+      "off-peak":       { "hours": "09:00-17:00 and 20:00-23:00", "rate_usd_per_kwh": 0.15 },
+      "super-off-peak": { "hours": "23:00-07:00",                 "rate_usd_per_kwh": 0.08 }
+    }
+  },
+  "langflow": {
+    "flow_file": "langflow/ev_charging_agent_flow.json",
+    "import_instructions": "Open IBM Langflow -> New Flow -> Import from JSON -> select langflow/ev_charging_agent_flow.json",
+    "nodes": [
+      "ChatInput",
+      "WatsonxAIModel",
+      "Prompt",
+      "PythonREPLTool (x4)",
+      "AgentComponent",
+      "ChatOutput"
+    ],
+    "edges": 8
+  },
+  "environment_variables": {
+    "WATSONX_API_KEY":    "Your IBM Cloud API key",
+    "WATSONX_PROJECT_ID": "Your watsonx.ai project ID",
+    "WATSONX_URL":        "https://us-south.ml.cloud.ibm.com",
+    "DATA_PATH":          "data/ev_charging_data.csv"
+  },
+  "setup": [
+    "pip install -r requirements.txt",
+    "cp .env.example .env",
+    "python data/generate_data.py",
+    "Import langflow/ev_charging_agent_flow.json into IBM Langflow",
+    "Enter watsonx credentials in the WatsonxAI node",
+    "Click Run and open the Playground"
+  ],
+  "example_queries": [
+    "What are the peak charging hours at STN-02?",
+    "When should I charge my EV on a weekday to save money?",
+    "Predict energy demand at the Airport station for 2024-09-15",
+    "I have a $10 budget — where and when should I charge today?",
+    "Show me utilization stats for all stations"
+  ],
+  "repository": {
+    "name": "ev-charging-optimization-agent",
+    "url": "https://github.com/[your-username]/ev-charging-optimization-agent",
+    "required_files": [
+      "app.json",
+      "problem_statement.pdf",
+      "EV_Charging_Optimization_Agent_Submission.pptx",
+      "README.md",
+      "requirements.txt",
+      ".env.example",
+      "data/generate_data.py",
+      "tools/config.py",
+      "tools/analyze_charging_patterns.py",
+      "tools/recommend_optimal_schedule.py",
+      "tools/predict_energy_demand.py",
+      "tools/cost_optimization_insights.py",
+      "langflow/system_prompt.txt",
+      "langflow/ev_charging_agent_flow.json"
+    ]
+  }
+}

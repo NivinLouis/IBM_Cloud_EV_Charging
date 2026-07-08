@@ -1,0 +1,422 @@
+{
+  "name": "EV Charging Optimization Agent",
+  "description": "An intelligent agent that analyzes EV charging data and provides optimization recommendations using IBM watsonx.ai granite-3-8b-instruct.",
+  "id": "ev-charging-optimization-agent",
+  "data": {
+    "nodes": [
+      {
+        "id": "ChatInput-001",
+        "type": "ChatInput",
+        "position": { "x": 80, "y": 300 },
+        "data": {
+          "type": "ChatInput",
+          "node": {
+            "display_name": "Chat Input",
+            "description": "Receives the user's chat message.",
+            "template": {
+              "input_value": {
+                "display_name": "Text",
+                "field_type": "str",
+                "value": "",
+                "show": true
+              },
+              "should_store_message": {
+                "display_name": "Store Messages",
+                "field_type": "bool",
+                "value": true,
+                "show": true
+              },
+              "sender": {
+                "display_name": "Sender Type",
+                "field_type": "str",
+                "value": "User",
+                "show": false
+              },
+              "session_id": {
+                "display_name": "Session ID",
+                "field_type": "str",
+                "value": "",
+                "show": false
+              }
+            },
+            "outputs": [
+              { "name": "message", "display_name": "Message", "types": ["Message"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "SystemPrompt-001",
+        "type": "Prompt",
+        "position": { "x": 80, "y": 550 },
+        "data": {
+          "type": "Prompt",
+          "node": {
+            "display_name": "System Prompt",
+            "description": "Agent persona and tool-routing instructions.",
+            "template": {
+              "template": {
+                "display_name": "Prompt Template",
+                "field_type": "prompt",
+                "value": "You are the EV Charging Optimization Assistant, an intelligent agent that helps EV users and charging station operators make smarter charging decisions.\n\nYou have access to four tools. Use the correct tool based on the user's question:\n\n1. analyze_charging_patterns\n   - Use when: the user asks about usage patterns, peak hours, station utilization, busiest days, historical trends, or session statistics.\n   - Parameters: station_id (string, default \"ALL\", or a specific station like \"STN-01\")\n\n2. recommend_optimal_schedule\n   - Use when: the user wants to know when is the best time to charge, wants a schedule recommendation, or wants to avoid busy periods.\n   - Parameters: station_id (string, default \"ALL\"), day_type (\"weekday\" or \"weekend\")\n\n3. predict_energy_demand\n   - Use when: the user asks about future demand, wants a forecast, or asks what demand will look like on a specific date.\n   - Parameters: station_id (string, default \"ALL\"), target_date (string, YYYY-MM-DD format)\n\n4. get_cost_optimization_insights\n   - Use when: the user asks about saving money, cheapest charging options, or budget-based recommendations.\n   - Parameters: budget_usd (float, default 5.0)\n\nALWAYS call the relevant tool before answering. Present results clearly, lead with the most actionable insight, and mention specific stations, hours, and costs.",
+                "show": true
+              }
+            },
+            "outputs": [
+              { "name": "prompt", "display_name": "Prompt", "types": ["Message"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "WatsonxAI-001",
+        "type": "WatsonxAIModel",
+        "position": { "x": 600, "y": 300 },
+        "data": {
+          "type": "WatsonxAIModel",
+          "node": {
+            "display_name": "IBM watsonx.ai",
+            "description": "IBM watsonx.ai granite-3-8b-instruct model for agent reasoning.",
+            "template": {
+              "model_id": {
+                "display_name": "Model ID",
+                "field_type": "str",
+                "value": "ibm/granite-3-8b-instruct",
+                "show": true
+              },
+              "url": {
+                "display_name": "watsonx.ai URL",
+                "field_type": "str",
+                "value": "{WATSONX_URL}",
+                "show": true
+              },
+              "project_id": {
+                "display_name": "Project ID",
+                "field_type": "str",
+                "value": "{WATSONX_PROJECT_ID}",
+                "show": true
+              },
+              "api_key": {
+                "display_name": "API Key",
+                "field_type": "str",
+                "password": true,
+                "value": "{WATSONX_API_KEY}",
+                "show": true
+              },
+              "max_new_tokens": {
+                "display_name": "Max New Tokens",
+                "field_type": "int",
+                "value": 1024,
+                "show": true
+              },
+              "temperature": {
+                "display_name": "Temperature",
+                "field_type": "float",
+                "value": 0.3,
+                "show": true
+              },
+              "top_p": {
+                "display_name": "Top P",
+                "field_type": "float",
+                "value": 0.9,
+                "show": true
+              }
+            },
+            "outputs": [
+              { "name": "model", "display_name": "Model", "types": ["LanguageModel"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "Tool-AnalyzePatterns",
+        "type": "PythonREPLTool",
+        "position": { "x": 600, "y": 550 },
+        "data": {
+          "type": "PythonREPLTool",
+          "node": {
+            "display_name": "analyze_charging_patterns",
+            "description": "Analyzes historical EV charging data: peak hours, station utilization, session stats, busiest day.",
+            "template": {
+              "name": {
+                "display_name": "Tool Name",
+                "field_type": "str",
+                "value": "analyze_charging_patterns",
+                "show": true
+              },
+              "description": {
+                "display_name": "Tool Description",
+                "field_type": "str",
+                "value": "Analyze historical EV charging patterns. Input: station_id (string, 'ALL' or 'STN-01' through 'STN-05'). Returns peak hours, utilization rate, average session stats, and busiest day of week.",
+                "show": true
+              },
+              "code": {
+                "display_name": "Python Code",
+                "field_type": "code",
+                "value": "import sys, json\nsys.path.insert(0, 'tools')\nfrom analyze_charging_patterns import analyze_charging_patterns\n\ndef run_tool(station_id: str = 'ALL') -> str:\n    result = analyze_charging_patterns(station_id=station_id)\n    return json.dumps(result, indent=2)\n",
+                "show": true
+              }
+            },
+            "outputs": [
+              { "name": "tool", "display_name": "Tool", "types": ["Tool"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "Tool-RecommendSchedule",
+        "type": "PythonREPLTool",
+        "position": { "x": 600, "y": 750 },
+        "data": {
+          "type": "PythonREPLTool",
+          "node": {
+            "display_name": "recommend_optimal_schedule",
+            "description": "Recommends optimal EV charging time windows balancing low demand and low tariff cost.",
+            "template": {
+              "name": {
+                "display_name": "Tool Name",
+                "field_type": "str",
+                "value": "recommend_optimal_schedule",
+                "show": true
+              },
+              "description": {
+                "display_name": "Tool Description",
+                "field_type": "str",
+                "value": "Recommend best charging time slots. Input: station_id (string), day_type ('weekday' or 'weekend'). Returns top 3 low-cost, low-congestion time windows with estimated session cost.",
+                "show": true
+              },
+              "code": {
+                "display_name": "Python Code",
+                "field_type": "code",
+                "value": "import sys, json\nsys.path.insert(0, 'tools')\nfrom recommend_optimal_schedule import recommend_optimal_schedule\n\ndef run_tool(station_id: str = 'ALL', day_type: str = 'weekday') -> str:\n    result = recommend_optimal_schedule(station_id=station_id, day_type=day_type)\n    return json.dumps(result, indent=2)\n",
+                "show": true
+              }
+            },
+            "outputs": [
+              { "name": "tool", "display_name": "Tool", "types": ["Tool"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "Tool-PredictDemand",
+        "type": "PythonREPLTool",
+        "position": { "x": 600, "y": 950 },
+        "data": {
+          "type": "PythonREPLTool",
+          "node": {
+            "display_name": "predict_energy_demand",
+            "description": "Forecasts 24-hour energy demand for a station using day-of-week historical baseline.",
+            "template": {
+              "name": {
+                "display_name": "Tool Name",
+                "field_type": "str",
+                "value": "predict_energy_demand",
+                "show": true
+              },
+              "description": {
+                "display_name": "Tool Description",
+                "field_type": "str",
+                "value": "Predict 24-hour energy demand for a charging station. Input: station_id (string), target_date (YYYY-MM-DD string). Returns hourly forecast with confidence levels and peak hour prediction.",
+                "show": true
+              },
+              "code": {
+                "display_name": "Python Code",
+                "field_type": "code",
+                "value": "import sys, json\nsys.path.insert(0, 'tools')\nfrom predict_energy_demand import predict_energy_demand\n\ndef run_tool(station_id: str = 'ALL', target_date: str = '') -> str:\n    result = predict_energy_demand(station_id=station_id, target_date=target_date)\n    return json.dumps(result, indent=2)\n",
+                "show": true
+              }
+            },
+            "outputs": [
+              { "name": "tool", "display_name": "Tool", "types": ["Tool"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "Tool-CostInsights",
+        "type": "PythonREPLTool",
+        "position": { "x": 600, "y": 1150 },
+        "data": {
+          "type": "PythonREPLTool",
+          "node": {
+            "display_name": "get_cost_optimization_insights",
+            "description": "Identifies cheapest charging windows, estimates savings vs peak, and recommends best station.",
+            "template": {
+              "name": {
+                "display_name": "Tool Name",
+                "field_type": "str",
+                "value": "get_cost_optimization_insights",
+                "show": true
+              },
+              "description": {
+                "display_name": "Tool Description",
+                "field_type": "str",
+                "value": "Get cost optimization insights for EV charging. Input: budget_usd (float, default 5.0). Returns cheapest time windows today, estimated savings vs peak, and per-station recommendations.",
+                "show": true
+              },
+              "code": {
+                "display_name": "Python Code",
+                "field_type": "code",
+                "value": "import sys, json\nsys.path.insert(0, 'tools')\nfrom cost_optimization_insights import get_cost_optimization_insights\n\ndef run_tool(budget_usd: float = 5.0) -> str:\n    result = get_cost_optimization_insights(budget_usd=budget_usd)\n    return json.dumps(result, indent=2)\n",
+                "show": true
+              }
+            },
+            "outputs": [
+              { "name": "tool", "display_name": "Tool", "types": ["Tool"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "Agent-001",
+        "type": "AgentComponent",
+        "position": { "x": 1100, "y": 650 },
+        "data": {
+          "type": "AgentComponent",
+          "node": {
+            "display_name": "EV Optimization Agent",
+            "description": "Tool-calling agent that routes user questions to the correct analysis tool and synthesizes the response.",
+            "template": {
+              "agent_llm": {
+                "display_name": "Language Model",
+                "field_type": "str",
+                "value": "WatsonxAI-001",
+                "show": false
+              },
+              "system_prompt": {
+                "display_name": "System Prompt",
+                "field_type": "str",
+                "value": "",
+                "show": false
+              },
+              "verbose": {
+                "display_name": "Verbose",
+                "field_type": "bool",
+                "value": false,
+                "show": true
+              },
+              "max_iterations": {
+                "display_name": "Max Iterations",
+                "field_type": "int",
+                "value": 5,
+                "show": true
+              },
+              "handle_parsing_errors": {
+                "display_name": "Handle Parsing Errors",
+                "field_type": "bool",
+                "value": true,
+                "show": true
+              }
+            },
+            "inputs": [
+              { "name": "llm",          "display_name": "Language Model", "types": ["LanguageModel"] },
+              { "name": "tools",        "display_name": "Tools",          "types": ["Tool"],          "list": true },
+              { "name": "system_prompt","display_name": "System Prompt",  "types": ["Message"] },
+              { "name": "input_value",  "display_name": "Input",          "types": ["Message"] }
+            ],
+            "outputs": [
+              { "name": "response", "display_name": "Response", "types": ["Message"] }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ChatOutput-001",
+        "type": "ChatOutput",
+        "position": { "x": 1550, "y": 650 },
+        "data": {
+          "type": "ChatOutput",
+          "node": {
+            "display_name": "Chat Output",
+            "description": "Sends the agent's response back to the user.",
+            "template": {
+              "input_value": {
+                "display_name": "Text",
+                "field_type": "str",
+                "value": "",
+                "show": false
+              },
+              "should_store_message": {
+                "display_name": "Store Messages",
+                "field_type": "bool",
+                "value": true,
+                "show": true
+              },
+              "sender": {
+                "display_name": "Sender Type",
+                "field_type": "str",
+                "value": "Machine",
+                "show": false
+              }
+            },
+            "inputs": [
+              { "name": "input_value", "display_name": "Message", "types": ["Message"] }
+            ],
+            "outputs": [
+              { "name": "message", "display_name": "Message", "types": ["Message"] }
+            ]
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "edge-ChatInput-to-Agent",
+        "source": "ChatInput-001",
+        "sourceHandle": "message",
+        "target": "Agent-001",
+        "targetHandle": "input_value"
+      },
+      {
+        "id": "edge-SystemPrompt-to-Agent",
+        "source": "SystemPrompt-001",
+        "sourceHandle": "prompt",
+        "target": "Agent-001",
+        "targetHandle": "system_prompt"
+      },
+      {
+        "id": "edge-WatsonxAI-to-Agent",
+        "source": "WatsonxAI-001",
+        "sourceHandle": "model",
+        "target": "Agent-001",
+        "targetHandle": "llm"
+      },
+      {
+        "id": "edge-ToolPatterns-to-Agent",
+        "source": "Tool-AnalyzePatterns",
+        "sourceHandle": "tool",
+        "target": "Agent-001",
+        "targetHandle": "tools"
+      },
+      {
+        "id": "edge-ToolSchedule-to-Agent",
+        "source": "Tool-RecommendSchedule",
+        "sourceHandle": "tool",
+        "target": "Agent-001",
+        "targetHandle": "tools"
+      },
+      {
+        "id": "edge-ToolDemand-to-Agent",
+        "source": "Tool-PredictDemand",
+        "sourceHandle": "tool",
+        "target": "Agent-001",
+        "targetHandle": "tools"
+      },
+      {
+        "id": "edge-ToolCost-to-Agent",
+        "source": "Tool-CostInsights",
+        "sourceHandle": "tool",
+        "target": "Agent-001",
+        "targetHandle": "tools"
+      },
+      {
+        "id": "edge-Agent-to-ChatOutput",
+        "source": "Agent-001",
+        "sourceHandle": "response",
+        "target": "ChatOutput-001",
+        "targetHandle": "input_value"
+      }
+    ]
+  }
+}
